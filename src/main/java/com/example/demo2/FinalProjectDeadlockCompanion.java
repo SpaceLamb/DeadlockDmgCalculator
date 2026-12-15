@@ -3,9 +3,11 @@ package com.example.demo2;
 import javafx.animation.*;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.scene.Cursor;
 import javafx.scene.Group;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.effect.Blend;
 import javafx.scene.effect.BlendMode;
@@ -44,6 +46,9 @@ public class FinalProjectDeadlockCompanion extends Application {
     boolean muted;
     long doomTimer;
     long spamTimer;
+    private long lastUpdate = 0;
+    private long frameCount = 0;
+    Label fpscount = new Label("FPS: undefined");
     String nextAmbTrack = "src/DLAssets/soundMenucrows01.mp3";
     String nextAmbTrackLong = "src/DLAssets/ambienceCity01.mp3";
     MediaPlayer ambienceShort;
@@ -122,6 +127,13 @@ public class FinalProjectDeadlockCompanion extends Application {
     TranslateTransition tt2 = new TranslateTransition(Duration.seconds(60), test02);
     ParallelTransition pt = new ParallelTransition(tt1, tt2);
 
+    ///FPSTEST VARS//
+
+    private final long[] frameTimes = new long[100];
+    private int frameTimeIndex = 0 ;
+    private boolean arrayFilled = false ;
+
+    ///FPSTEST VARS END//
     @Override // Override the start method in the Application class
     public void start(Stage primaryStage) {
 
@@ -184,7 +196,8 @@ public class FinalProjectDeadlockCompanion extends Application {
                 eye,
                 eye2,
                 exit,
-                gear
+                gear,
+                fpscount
         );
         titleText.setFont(titleFont);
         titleText.setFill(testPattern01);
@@ -233,6 +246,7 @@ public class FinalProjectDeadlockCompanion extends Application {
         gear.setFitWidth(gear.getFitWidth());
         gear.setFitHeight(gear.getFitHeight());
         gear.setPickOnBounds(true);
+        fpscount.setStyle("-fx-background-color: white;");
         foregroundPane.setOnMouseClicked(event -> {
             System.out.printf("\nforeground clicked, hvar =  %b%n", hvar);
             if (!hvar) {
@@ -269,6 +283,13 @@ public class FinalProjectDeadlockCompanion extends Application {
         });
         gear.setOnMousePressed(event -> {
             playButtonPress(1);
+            /**if (fpscount.getOpacity() == 0) {
+                fpscount.setOpacity(.8);
+                System.out.printf("Debug0: fps label display code ran\nDebug0: Opacity = %f", fpscount.getOpacity());
+            } else {
+                fpscount.setOpacity(0);
+                System.out.printf("Debug1: fps label display code ran\nDebug1: Opacity = %f", fpscount.getOpacity());
+            }**/
         });
         startBtnFade.setFromValue(0.0);
         startBtnFade.setToValue(0.6);
@@ -319,6 +340,7 @@ public class FinalProjectDeadlockCompanion extends Application {
                 animUpdateIntro(now);
                 animUpdateCalcPage(now);
                 calcUpdate(now);
+                framerateTest(now);
             }
         };
 
@@ -1325,6 +1347,21 @@ public class FinalProjectDeadlockCompanion extends Application {
             spiritResistField.setText("1");
             finalDmgField.setText("");
         });
+    }
+
+    public void framerateTest(long now) {
+        long oldFrameTime = frameTimes[frameTimeIndex] ;
+        frameTimes[frameTimeIndex] = now ;
+        frameTimeIndex = (frameTimeIndex + 1) % frameTimes.length ;
+        if (frameTimeIndex == 0) {
+            arrayFilled = true ;
+        }
+        if (arrayFilled) {
+            long elapsedNanos = now - oldFrameTime ;
+            long elapsedNanosPerFrame = elapsedNanos / frameTimes.length ;
+            double frameRate = 1_000_000_000.0 / elapsedNanosPerFrame ;
+            fpscount.setText(String.format("Current frame rate: %.3f", frameRate));
+        }
     }
 
 
